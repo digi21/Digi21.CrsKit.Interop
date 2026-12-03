@@ -250,6 +250,15 @@ namespace
 
     template <class... Visitors> struct Overloaded : Visitors... { using Visitors::operator()...; };
 
+    // CoordinateSystem::GetAxis and GetUnits index a std::vector without checking the bounds, so the index is validated here.
+    void ThrowIfAxisIndexOutOfRange(CoordinateSystem const& coordinateSystem, int axisIndex)
+    {
+        auto const dimension = coordinateSystem.GetDimension();
+        if (axisIndex < 0 || axisIndex >= dimension)
+            throw winrt::hresult_out_of_bounds(winrt::to_hstring(std::format(
+                "axisIndex {} is out of range: the coordinate reference system has {} axes.", axisIndex, dimension)));
+    }
+
     std::shared_ptr<CoordinateSystem> ApplyAxisOrder(
         std::shared_ptr<CoordinateSystem> const& coordinateSystem, winrt::Digi21::CrsKit::Interop::AxisOrder order)
     {
@@ -653,26 +662,50 @@ namespace winrt::Digi21::CrsKit::Interop::implementation
 
     winrt::Digi21::CrsKit::Interop::CrsUnit CrsEngine::GetFirstAxisUnit(hstring const& wkt)
     {
+        return GetAxisUnit(wkt, 0);
+    }
+
+    winrt::Digi21::CrsKit::Interop::AxisOrientation CrsEngine::GetFirstAxisOrientation(hstring const& wkt)
+    {
+        return GetAxisOrientation(wkt, 0);
+    }
+
+    int32_t CrsEngine::GetDimension(hstring const& wkt)
+    {
         EnsureInitialized();
         try
         {
-            // GetUnits(0) of a compound system returns the unit of its horizontal component.
-            return std::visit(Overloaded{
-                [](LinearUnit const& unit) { return winrt::Digi21::CrsKit::Interop::CrsUnit{ winrt::to_hstring(unit.GetName()), false, unit.GetMetersPerUnit(), 0.0 }; },
-                [](AngularUnit const& unit) { return winrt::Digi21::CrsKit::Interop::CrsUnit{ winrt::to_hstring(unit.GetName()), true, 0.0, unit.GetRadiansPerUnit() }; } },
-                CreateCoordinateSystemFromWkt(wkt)->GetUnits(0));
+            return CreateCoordinateSystemFromWkt(wkt)->GetDimension();
         }
         catch (winrt::hresult_error const&) { throw; }
         catch (std::exception const& e) { ThrowWinrtError(e); }
     }
 
-    winrt::Digi21::CrsKit::Interop::AxisOrientation CrsEngine::GetFirstAxisOrientation(hstring const& wkt)
+    winrt::Digi21::CrsKit::Interop::CrsUnit CrsEngine::GetAxisUnit(hstring const& wkt, int32_t const axisIndex)
     {
         EnsureInitialized();
         try
         {
+            auto const coordinateSystem = CreateCoordinateSystemFromWkt(wkt);
+            ThrowIfAxisIndexOutOfRange(*coordinateSystem, axisIndex);
+            return std::visit(Overloaded{
+                [](LinearUnit const& unit) { return winrt::Digi21::CrsKit::Interop::CrsUnit{ winrt::to_hstring(unit.GetName()), false, unit.GetMetersPerUnit(), 0.0 }; },
+                [](AngularUnit const& unit) { return winrt::Digi21::CrsKit::Interop::CrsUnit{ winrt::to_hstring(unit.GetName()), true, 0.0, unit.GetRadiansPerUnit() }; } },
+                coordinateSystem->GetUnits(axisIndex));
+        }
+        catch (winrt::hresult_error const&) { throw; }
+        catch (std::exception const& e) { ThrowWinrtError(e); }
+    }
+
+    winrt::Digi21::CrsKit::Interop::AxisOrientation CrsEngine::GetAxisOrientation(hstring const& wkt, int32_t const axisIndex)
+    {
+        EnsureInitialized();
+        try
+        {
+            auto const coordinateSystem = CreateCoordinateSystemFromWkt(wkt);
+            ThrowIfAxisIndexOutOfRange(*coordinateSystem, axisIndex);
             // The values of AxisOrientation are those of crskit's AxisOrientationEnum.
-            return static_cast<winrt::Digi21::CrsKit::Interop::AxisOrientation>(CreateCoordinateSystemFromWkt(wkt)->GetAxis(0).GetOrientation());
+            return static_cast<winrt::Digi21::CrsKit::Interop::AxisOrientation>(coordinateSystem->GetAxis(axisIndex).GetOrientation());
         }
         catch (winrt::hresult_error const&) { throw; }
         catch (std::exception const& e) { ThrowWinrtError(e); }

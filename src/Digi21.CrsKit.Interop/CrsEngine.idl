@@ -5,17 +5,17 @@ import "Transformation.idl";
 
 namespace Digi21.CrsKit.Interop
 {
-    // Unit of the first axis of a coordinate reference system, returned by CrsEngine.GetFirstAxisUnit.
+    // Unit of an axis of a coordinate reference system, returned by CrsEngine.GetFirstAxisUnit and CrsEngine.GetAxisUnit.
     struct CrsUnit
     {
         String Name;              // crskit name of the unit, for example "metre", "US survey foot" or "degree"
-        Boolean IsAngular;        // true if the first axis uses an angular unit, false if it uses a linear unit
+        Boolean IsAngular;        // true if the axis uses an angular unit, false if it uses a linear unit
         Double MetresPerUnit;     // 0 when IsAngular is true
         Double RadiansPerUnit;    // 0 when IsAngular is false
     };
 
-    // Direction of an axis of a coordinate reference system, returned by CrsEngine.GetFirstAxisOrientation. The values are those of
-    // crskit's AxisOrientationEnum.
+    // Direction of an axis of a coordinate reference system, returned by CrsEngine.GetFirstAxisOrientation and
+    // CrsEngine.GetAxisOrientation. The values are those of crskit's AxisOrientationEnum.
     enum AxisOrientation
     {
         Other = 0,
@@ -117,6 +117,17 @@ namespace Digi21.CrsKit.Interop
         // Returns the direction of the first axis of the coordinate reference system parsed from wkt. For the vertical component
         // of a compound system, pass the WKT that GetVerticalWkt returns.
         static AxisOrientation GetFirstAxisOrientation(String wkt);
+        // Returns the number of axes of the coordinate reference system parsed from wkt: 1 for a vertical system, 2 or 3 for
+        // the others. For a compound system, the method returns the sum of the axis counts of its horizontal and vertical
+        // components.
+        static Int32 GetDimension(String wkt);
+        // Returns the unit of axis axisIndex (0-based) of the coordinate reference system parsed from wkt. In a compound system,
+        // axis 2 is the axis of the vertical component; in a geographic 3D system, axis 2 is the ellipsoidal height. Throws if
+        // axisIndex is negative or not less than GetDimension(wkt).
+        static CrsUnit GetAxisUnit(String wkt, Int32 axisIndex);
+        // Returns the direction of axis axisIndex (0-based) of the coordinate reference system parsed from wkt. Throws if
+        // axisIndex is negative or not less than GetDimension(wkt).
+        static AxisOrientation GetAxisOrientation(String wkt, Int32 axisIndex);
         // Creates a transformation whose input is {east, north}, or {longitude, latitude}, in the horizontal component of
         // sourceWkt, whatever axis order the system declares, and whose output is {latitude, longitude} in WGS 84
         // (EPSG:4326), in degrees. eastInSourceUnits and northInSourceUnits are in the units of the horizontal component of
