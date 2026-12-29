@@ -31,6 +31,14 @@ var transformation = CrsEngine.CreateTransformation(4258, 25830);
 var eastNorth = transformation.Transform([40.4168, -3.7038]);
 ```
 
+### Applications that also load their own crskit.dll
+
+`Digi21.CrsKit.Interop.dll` compiles classes with virtual functions from the crskit headers. If the application replaces
+the `crskit.dll` of the package with its own, the version of the application's `crskit.dll` must be the crskit version that
+`Digi21.CrsKit.Interop.dll` was compiled with; otherwise calls into crskit can end the process with an access violation
+(0xC0000005). The package defines the MSBuild property `Digi21CrsKitInteropCrsKitVersion` with the crskit version that the
+component was compiled with, so that the application can compare the two versions when it builds.
+
 ## Building
 
 Requirements: Visual Studio 2026 with the C++ desktop and .NET desktop workloads, and vcpkg, either with user-wide

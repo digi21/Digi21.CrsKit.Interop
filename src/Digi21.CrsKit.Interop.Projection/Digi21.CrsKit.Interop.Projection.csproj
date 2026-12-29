@@ -29,6 +29,7 @@
     <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);AddNativeComponentToPackage</TargetsForTfmSpecificContentInPackage>
     <!-- Output folder of the C++/WinRT component, which the project reference builds before this project. -->
     <NativeComponentOutputDirectory>$(MSBuildThisFileDirectory)..\Digi21.CrsKit.Interop\bin\$(Platform)\$(Configuration)\</NativeComponentOutputDirectory>
+    <VcpkgInfoDirectory>$(MSBuildThisFileDirectory)..\Digi21.CrsKit.Interop\vcpkg_installed\x64-windows\vcpkg\info\</VcpkgInfoDirectory>
   </PropertyGroup>
 
   <ItemGroup>
@@ -51,6 +52,25 @@
     <Error Condition="!Exists('%(NativeRuntimeFiles.FullPath)')" Text="%(NativeRuntimeFiles.FullPath) was not found. Build the solution in Release x64 before packing." />
     <ItemGroup>
       <TfmSpecificPackageFile Include="@(NativeRuntimeFiles)" PackagePath="runtimes\win-x64\native" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Adds build\Digi21.CrsKit.Interop.props to the package. It defines Digi21CrsKitInteropCrsKitVersion, the crskit version that the
+       component was compiled with, read from the name of the file that vcpkg writes for the installed port. -->
+  <Target Name="AddCrsKitVersionPropsToPackage" BeforeTargets="AddNativeComponentToPackage">
+    <ItemGroup>
+      <CrsKitPortInfoFiles Include="$(VcpkgInfoDirectory)crskit_*_x64-windows.list" />
+    </ItemGroup>
+    <PropertyGroup>
+      <CrsKitPortInfoFileCount>@(CrsKitPortInfoFiles->Count())</CrsKitPortInfoFileCount>
+      <CrsKitPortInfoFileName>@(CrsKitPortInfoFiles->'%(Filename)')</CrsKitPortInfoFileName>
+      <CrsKitVersion>$([System.Text.RegularExpressions.Regex]::Match($(CrsKitPortInfoFileName), '^crskit_([0-9.]+)(#[0-9]+)?_x64-windows$').Groups[1].Value)</CrsKitVersion>
+      <CrsKitVersionPropsFile>$(IntermediateOutputPath)Digi21.CrsKit.Interop.props</CrsKitVersionPropsFile>
+    </PropertyGroup>
+    <Error Condition="'$(CrsKitPortInfoFileCount)' != '1' Or '$(CrsKitVersion)' == ''" Text="$(VcpkgInfoDirectory) does not contain exactly one crskit_&lt;version&gt;_x64-windows.list file. Build the solution before packing." />
+    <WriteLinesToFile File="$(CrsKitVersionPropsFile)" Overwrite="true" Lines="&lt;Project&gt;;  &lt;PropertyGroup&gt;;    &lt;Digi21CrsKitInteropCrsKitVersion&gt;$(CrsKitVersion)&lt;/Digi21CrsKitInteropCrsKitVersion&gt;;  &lt;/PropertyGroup&gt;;&lt;/Project&gt;" />
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(CrsKitVersionPropsFile)" PackagePath="build" />
     </ItemGroup>
   </Target>
 
