@@ -9,7 +9,7 @@
     {
       "kind": "git",
       "repository": "https://github.com/digi21/crskit",
-      "baseline": "9de1371fb46981e17c1bf6d9377bacd8b29ccf6c",
+      "baseline": "e49925f7f97a640f1a4e8f57890e25b538f1f2f9",
       "packages": ["crskit"]
     }
   ]
